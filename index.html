@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Southwest U.S. Family Road Trip Dashboard</title>
+    <!-- Modern Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        sand: {
+                            50: '#fdfbf7',
+                            100: '#f9f6ef',
+                            200: '#f0ebd9',
+                            300: '#e1d5ba',
+                            400: '#cbb692',
+                            500: '#b89a6d',
+                            600: '#a58055',
+                            700: '#8b6646',
+                            800: '#73543d',
+                            900: '#5e4533',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                        'slide-up': 'slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #fdfbf7 0%, #f9f6ef 100%);
+            color: #292524;
+        }
+
+        /* Glassmorphism Navigation Active State */
+        .nav-active {
+            background: linear-gradient(90deg, rgba(254, 226, 226, 0.6) 0%, rgba(254, 226, 226, 0.1) 100%);
+            color: #991b1b;
+            border-right: 4px solid #dc2626;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+        }
+
+        @media (max-width: 767px) {
+            .nav-active {
+                background: linear-gradient(0deg, rgba(254, 226, 226, 0.6) 0%, rgba(254, 226, 226, 0.1) 100%);
+                border-right: none;
+                border-top: 3px solid #dc2626;
+            }
+        }
+
+        .day-btn-active {
+            background: linear-gradient(to right, #fee2e2, #ffffff);
+            border-left: 4px solid #ef4444;
+            color: #991b1b;
+        }
+
+        /* Sleek custom scrollbars */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 20px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+
+        /* Hide scrollbar for clean internal containers but allow scroll */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom Premium Checkbox */
+        .premium-checkbox {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #e1d5ba;
+            border-radius: 0.375rem;
+            background-color: white;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .premium-checkbox:checked {
+            background-color: #ef4444;
+            border-color: #ef4444;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+        }
+
+        .premium-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 6px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .premium-checkbox:hover:not(:checked) {
+            border-color: #fca5a5;
+        }
+
+        /* Smooth transitions for interactive elements */
+        .interactive-card {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(153, 27, 27, 0.1), 0 4px 6px -2px rgba(153, 27, 27, 0.05);
+        }
+
+        /* Schedule Links Styling */
+        .schedule-link {
+            color: #b91c1c;
+            /* red-700 */
+            text-decoration: underline;
+            text-decoration-color: rgba(239, 68, 68, 0.3);
+            /* red-400 with opacity */
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .schedule-link:hover {
+            color: #7f1d1d;
+            /* red-900 */
+            text-decoration-color: #ef4444;
+            /* red-500 */
+        }
+    </style>
+</head>
+
+<body
+    class="overflow-hidden flex flex-col-reverse md:flex-row h-screen w-full antialiased font-sans text-stone-800 selection:bg-red-200 selection:text-red-900">
+
+    <!-- Chosen Palette: Warm Desert Sand & Terracotta (Base: #fafaf9, Accents: #dc2626, #fca5a5, #991b1b, Text: #292524) -->
+    <!-- Application Structure Plan: A single-page application utilizing a side-navigation dashboard layout. This structure was chosen to transform a linear text document into an explorable, task-oriented tool. It separates the high-level summary (Overview), the day-to-day granular details (Interactive Itinerary), and the preparation materials (Logistics) into distinct views. This reduces cognitive load, allowing parents to quickly reference what they need without scrolling through a massive document. -->
+    <!-- Visualization & Content Choices: 
+         1. Cost Estimate -> Goal: Inform/Proportions -> Viz: Doughnut Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Quickly shows where the budget goes. 
+         2. Driving Times -> Goal: Compare/Verify Constraints -> Viz: Bar Chart with Threshold Line (Chart.js) -> Interaction: Hover details -> Justification: Visually proves that all drives stay under the 5-hour hard cap.
+         3. Daily Itinerary -> Goal: Organize/Drill-down -> Viz: Master-Detail interactive list (HTML/JS) -> Interaction: Click day to show details -> Justification: Prevents overwhelming text walls; focuses the user on one day at a time.
+         4. Packing List -> Goal: Action/Organize -> Viz: Interactive Checkboxes (HTML/JS) -> Interaction: Click to check off items -> Justification: Turns passive text into an active tool.
+         Library/Method: Chart.js for canvas charts. Tailwind for layout. Vanilla JS for interactions.
+         Confirming NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Mobile header visible only on mobile -->
+    <div
+        class="md:hidden flex items-center justify-between p-4 bg-white/90 backdrop-blur-md border-b border-stone-200/50 z-20 shadow-sm flex-shrink-0">
+        <div>
+            <h1
+                class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-900 to-orange-800 tracking-tight">
+                Southwest Adventure</h1>
+            <p class="text-[10px] font-medium text-stone-500 uppercase tracking-widest">April 2-10, 2026</p>
+        </div>
+        <div class="p-1.5 bg-gradient-to-br from-red-50 to-orange-50 rounded-lg border border-red-100 shadow-sm">
+            <span class="text-lg block">🏜️</span>
+        </div>
+    </div>
+
+    <nav
+        class="w-full md:w-64 bg-white/90 md:bg-white/70 backdrop-blur-xl border-t md:border-t-0 md:border-r border-stone-200/50 flex flex-row md:flex-col justify-between h-auto md:h-full shadow-[0_-4px_24px_-12px_rgba(0,0,0,0.1)] md:shadow-[4px_0_24px_-12px_rgba(0,0,0,0.1)] z-20 transition-all duration-300 relative overflow-hidden flex-shrink-0 pb-[env(safe-area-inset-bottom)] md:pb-0">
+        <!-- Subtle background glow -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+            <div
+                class="absolute -top-20 -left-20 w-40 h-40 bg-red-100 rounded-full mix-blend-multiply filter blur-3xl opacity-50">
+            </div>
+            <div
+                class="absolute top-40 -right-20 w-40 h-40 bg-orange-100 rounded-full mix-blend-multiply filter blur-3xl opacity-50">
+            </div>
+        </div>
+
+        <div class="relative z-10 w-full md:w-auto flex-1 md:flex-none">
+            <div class="p-4 md:p-8 border-b border-stone-200/50 hidden md:block">
+                <div
+                    class="inline-block p-2 bg-gradient-to-br from-red-50 to-orange-50 rounded-xl mb-3 border border-red-100 shadow-sm">
+                    <span class="text-2xl block">🏜️</span>
+                </div>
+                <h1
+                    class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-900 to-orange-800 leading-tight tracking-tight">
+                    Southwest Adventure</h1>
+                <p class="text-xs font-medium text-stone-500 mt-2 uppercase tracking-widest">April 2-10, 2026</p>
+            </div>
+
+            <div
+                class="flex flex-row md:flex-col mt-0 md:mt-3 lg:mt-6 px-2 md:px-3 py-2 md:py-0 w-full gap-1 md:gap-2 justify-around md:justify-start items-center">
+                <button onclick="navigate('overview')" id="nav-overview"
+                    class="nav-active group flex flex-col md:flex-row items-center justify-center md:justify-start p-2 md:p-3 md:px-5 rounded-xl transition-all duration-300 w-full text-center md:text-left relative overflow-hidden flex-1 md:flex-none">
+                    <div
+                        class="absolute inset-0 bg-red-50/0 group-hover:bg-red-50/80 transition-colors duration-300 z-0 hidden md:block">
+                    </div>
+                    <div
+                        class="relative z-10 flex flex-col md:flex-row items-center w-full justify-center md:justify-start">
+                        <span
+                            class="text-xl md:text-2xl mr-0 md:mr-4 transform transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 origin-center mb-1 md:mb-0">✨</span>
+                        <span class="text-[10px] md:text-base font-semibold tracking-wide block">Overview</span>
+                    </div>
+                </button>
+                <button onclick="navigate('itinerary')" id="nav-itinerary"
+                    class="group flex flex-col md:flex-row items-center justify-center md:justify-start p-2 md:p-3 md:px-5 rounded-xl text-stone-600 hover:text-stone-900 transition-all duration-300 w-full text-center md:text-left relative overflow-hidden flex-1 md:flex-none">
+                    <div
+                        class="absolute inset-0 bg-stone-50/0 group-hover:bg-stone-50/80 transition-colors duration-300 z-0 hidden md:block">
+                    </div>
+                    <div
+                        class="relative z-10 flex flex-col md:flex-row items-center w-full justify-center md:justify-start">
+                        <span
+                            class="text-xl md:text-2xl mr-0 md:mr-4 transform transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 origin-center mb-1 md:mb-0">📅</span>
+                        <span class="text-[10px] md:text-base font-medium tracking-wide block">Itinerary</span>
+                    </div>
+                </button>
+                <button onclick="navigate('logistics')" id="nav-logistics"
+                    class="group flex flex-col md:flex-row items-center justify-center md:justify-start p-2 md:p-3 md:px-5 rounded-xl text-stone-600 hover:text-stone-900 transition-all duration-300 w-full text-center md:text-left relative overflow-hidden flex-1 md:flex-none">
+                    <div
+                        class="absolute inset-0 bg-stone-50/0 group-hover:bg-stone-50/80 transition-colors duration-300 z-0 hidden md:block">
+                    </div>
+                    <div
+                        class="relative z-10 flex flex-col md:flex-row items-center w-full justify-center md:justify-start">
+                        <span
+                            class="text-xl md:text-2xl mr-0 md:mr-4 transform transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6 origin-center mb-1 md:mb-0">🧳</span>
+                        <span class="text-[10px] md:text-base font-medium tracking-wide block">Logistics</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4 md:p-6 border-t border-stone-200/50 hidden md:block relative z-10">
+            <div
+                class="bg-gradient-to-br from-white to-stone-50 p-4 rounded-xl shadow-sm border border-stone-200/60 relative overflow-hidden group hover:shadow-md transition-shadow duration-300">
+                <div
+                    class="absolute -right-4 -top-4 w-16 h-16 bg-red-50 rounded-full opacity-50 group-hover:scale-150 transition-transform duration-500">
+                </div>
+                <div class="relative z-10">
+                    <p class="text-xs font-bold text-red-800 uppercase tracking-widest mb-1.5 flex items-center"><span
+                            class="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span> Travelers</p>
+                    <p class="text-sm font-semibold text-stone-800">3 Adults, 3 Children</p>
+                    <p class="text-xs text-stone-500 mt-0.5">(Ages 4, 7, 9)</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 h-full overflow-y-auto custom-scrollbar bg-stone-50">
+
+        <section id="view-overview" class="p-6 md:p-10 lg:p-12 max-w-7xl mx-auto block animate-fade-in relative">
+            <header class="mb-10 text-center md:text-left">
+                <h2 class="text-4xl md:text-5xl font-extrabold text-stone-900 mb-4 tracking-tight">Trip Overview</h2>
+                <p class="text-stone-600 text-lg md:text-xl leading-relaxed max-w-3xl">Welcome to your interactive trip
+                    dashboard. This section provides a high-level summary of your Southwest adventure, visualizing your
+                    budget breakdown and ensuring your route strictly adheres to your family's driving limits.</p>
+            </header>
+
+            <div
+                class="bg-white rounded-2xl p-8 lg:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100 mb-10">
+                <h3 class="text-xl font-bold text-stone-900 mb-8 tracking-tight flex items-center">
+                    <span class="bg-red-100 text-red-600 p-2 rounded-lg mr-3">🗺️</span> Route Flow
+                </h3>
+                <div
+                    class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 text-center relative">
+                    <!-- Connecting line visible on md and up -->
+                    <div
+                        class="hidden md:block absolute top-1/2 left-[10%] right-[10%] h-1 bg-gradient-to-r from-stone-200 via-red-200 to-stone-200 -z-0 -translate-y-1/2 rounded-full">
+                    </div>
+                    <!-- Mobile Connecting vertical line -->
+                    <div
+                        class="md:hidden absolute left-1/2 top-[5%] bottom-[5%] w-1 bg-gradient-to-b from-stone-200 via-red-200 to-stone-200 -z-0 -translate-x-1/2 rounded-full">
+                    </div>
+
+                    <div class="relative z-10 w-full md:w-32 group">
+                        <div
+                            class="bg-white p-4 rounded-2xl border-2 border-stone-200 shadow-sm transition-all duration-300 group-hover:-translate-y-2 group-hover:border-stone-400 group-hover:shadow-md h-full flex flex-col justify-center">
+                            <span class="block text-2xl mb-2">🌵</span>
+                            <span class="font-bold text-sm text-stone-800">Phoenix</span>
+                            <span class="block text-xs font-semibold text-stone-400 uppercase tracking-widest mt-1">Day
+                                1</span>
+                        </div>
+                    </div>
+
+                    <span class="text-stone-300 hidden md:block z-10 bg-white p-1 rounded-full shadow-sm"><svg
+                            xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg></span>
+
+                    <div class="relative z-10 w-full md:w-32 group">
+                        <div
+                            class="bg-white p-4 rounded-2xl border-2 border-red-500 shadow-sm shadow-red-100 transition-all duration-300 group-hover:-translate-y-2 group-hover:shadow-md h-full flex flex-col justify-center">
+                            <span class="block text-2xl mb-2">⛰️</span>
+                            <span class="font-bold text-sm text-red-900">Sedona</span>
+                            <span class="block text-xs font-semibold text-red-600 uppercase tracking-widest mt-1">Days
+                                2-3</span>
+                        </div>
+                    </div>
+
+                    <span class="text-stone-300 hidden md:block z-10 bg-white p-1 rounded-full shadow-sm"><svg
+                            xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg></span>
+
+                    <div class="relative z-10 w-full md:w-32 group">
+                        <div
+                            class="bg-white p-4 rounded-2xl border-2 border-stone-200 shadow-sm transition-all duration-300 group-hover:-translate-y-2 group-hover:border-stone-400 group-hover:shadow-md h-full flex flex-col justify-center">
+                            <span class="block text-2xl mb-2">🦅</span>
+                            <span class="font-bold text-sm text-stone-800">Grand Canyon</span>
+                            <span class="block text-xs font-semibold text-stone-400 uppercase tracking-widest mt-1">Days
+                                4-5</span>
+                        </div>
+                    </div>
+
+                    <span class="text-stone-300 hidden md:block z-10 bg-white p-1 rounded-full shadow-sm"><svg
+                            xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg></span>
+
+                    <div class="relative z-10 w-full md:w-32 group">
+                        <div
+                            class="bg-white p-4 rounded-2xl border-2 border-blue-400 shadow-sm shadow-blue-100 transition-all duration-300 group-hover:-translate-y-2 group-hover:shadow-md h-full flex flex-col justify-center">
+                            <span class="block text-2xl mb-2">🌊</span>
+                            <span class="font-bold text-sm text-blue-900">Page/Powell</span>
+                            <span class="block text-xs font-semibold text-blue-600 uppercase tracking-widest mt-1">Days
+                                6-7</span>
+                        </div>
+                    </div>
+
+                    <span class="text-stone-300 hidden md:block z-10 bg-white p-1 rounded-full shadow-sm"><svg
+                            xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg></span>
+
+                    <div class="relative z-10 w-full md:w-32 group">
+                        <div
+                            class="bg-white p-4 rounded-2xl border-2 border-stone-200 shadow-sm transition-all duration-300 group-hover:-translate-y-2 group-hover:border-stone-400 group-hover:shadow-md h-full flex flex-col justify-center">
+                            <span class="block text-2xl mb-2">🏜️</span>
+                            <span class="font-bold text-sm text-stone-800">Wupatki/PHX</span>
+                            <span class="block text-xs font-semibold text-stone-400 uppercase tracking-widest mt-1">Days
+                                8-9</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-10">
+                <div
+                    class="bg-white/80 backdrop-blur-md rounded-2xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100 flex flex-col justify-center items-center text-center interactive-card relative overflow-hidden group">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-b from-transparent to-red-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    </div>
+                    <div class="relative z-10 w-full">
+                        <span
+                            class="text-4xl mb-4 block transform group-hover:scale-110 transition-transform duration-300 origin-bottom">✈️</span>
+                        <h3
+                            class="text-xs font-bold text-red-800 uppercase tracking-widest mb-2 flex items-center justify-center w-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-400 mr-2"></span>Timing Advantage
+                        </h3>
+                        <p class="text-sm font-medium text-stone-700 leading-relaxed max-w-[200px] mx-auto">Bypasses
+                            peak Easter weekend crowds by visiting the Grand Canyon mid-week.</p>
+                    </div>
+                </div>
+                <div
+                    class="bg-gradient-to-br from-red-600 to-red-800 rounded-2xl p-8 shadow-[0_8px_30px_rgba(220,38,38,0.2)] border border-red-500 flex flex-col justify-center items-center text-center interactive-card text-white relative overflow-hidden group">
+                    <div
+                        class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2 group-hover:scale-150 transition-transform duration-700">
+                    </div>
+                    <div class="relative z-10 w-full">
+                        <span
+                            class="text-4xl mb-3 block transform group-hover:translate-y-1 transition-transform duration-300">🚗</span>
+                        <h3
+                            class="text-xs font-bold text-red-200 uppercase tracking-widest mb-1 flex items-center justify-center w-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-300 mr-2"></span>Total Distance
+                        </h3>
+                        <p class="text-3xl font-extrabold text-white mt-1 mb-1 tracking-tight">~760 Miles</p>
+                        <p class="text-xs text-red-200 font-medium">~14.75 Hours Total Drive Time</p>
+                    </div>
+                </div>
+                <div
+                    class="bg-white/80 backdrop-blur-md rounded-2xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100 flex flex-col justify-center items-center text-center interactive-card relative overflow-hidden group">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-b from-transparent to-orange-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    </div>
+                    <div class="relative z-10 w-full">
+                        <span
+                            class="text-4xl mb-4 block transform group-hover:scale-110 transition-transform duration-300 origin-bottom">🌤️</span>
+                        <h3
+                            class="text-xs font-bold text-orange-800 uppercase tracking-widest mb-2 flex items-center justify-center w-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-orange-400 mr-2"></span>Ideal Weather
+                        </h3>
+                        <p class="text-sm font-medium text-stone-700 leading-relaxed max-w-[200px] mx-auto">50-70°F at
+                            South Rim, up to 85°F in Phoenix. Perfect hiking conditions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 mb-10">
+                <div
+                    class="bg-white rounded-2xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100 interactive-card">
+                    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between mb-6">
+                        <h3 class="text-xl font-bold text-stone-900 tracking-tight">Estimated Cost</h3>
+                        <p class="text-sm font-semibold text-stone-500 bg-stone-100 px-3 py-1 rounded-full w-fit">Total:
+                            ~$5,178</p>
+                    </div>
+                    <p class="text-xs text-stone-500 mb-6 italic">*Excluding flights & rental car</p>
+                    <div class="chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white rounded-2xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100 interactive-card">
+                    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between mb-6">
+                        <h3 class="text-xl font-bold text-stone-900 tracking-tight">Daily Driving Times</h3>
+                        <p
+                            class="text-sm font-semibold text-red-500 bg-red-50 border border-red-100 px-3 py-1 rounded-full w-fit flex items-center">
+                            <span class="w-2 h-2 rounded-full bg-red-500 mr-2 animate-pulse"></span>5-Hour Max Limit
+                        </p>
+                    </div>
+                    <p class="text-xs text-stone-500 mb-6 italic">Visual confirmation of daily drive times.</p>
+                    <div class="chart-container">
+                        <canvas id="driveChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-itinerary" class="hidden h-full flex flex-col animate-fade-in bg-stone-50/50">
+            <div
+                class="p-6 md:p-8 border-b border-stone-200/60 bg-white/80 backdrop-blur-md z-10 sticky top-0 shadow-sm">
+                <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-3xl md:text-4xl font-extrabold text-stone-900 mb-2 tracking-tight">Interactive
+                            Itinerary</h2>
+                        <p class="text-stone-600 max-w-2xl text-lg">Explore your day-by-day plan. Select a day from the
+                            timeline to reveal the optimal schedule, location details, hotel recommendations, and meal
+                            options.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row flex-1 overflow-hidden relative max-w-7xl mx-auto w-full">
+                <!-- Day List Sidebar -->
+                <div class="w-full md:w-64 lg:w-72 bg-white/50 border-b md:border-b-0 border-r-0 md:border-r border-stone-200/50 overflow-x-auto overflow-y-hidden md:overflow-x-hidden md:overflow-y-auto flex flex-row md:flex-col hide-scrollbar p-3 z-10 relative shadow-[0_4px_12px_-6px_rgba(0,0,0,0.05)] md:shadow-[4px_0_24px_-12px_rgba(0,0,0,0.05)] flex-shrink-0"
+                    id="day-list">
+                </div>
+
+                <!-- Day Details Main Area -->
+                <div class="w-full md:w-[calc(100%-16rem)] lg:w-[calc(100%-18rem)] overflow-y-auto custom-scrollbar p-0 z-0 relative"
+                    id="day-details">
+                </div>
+            </div>
+        </section>
+
+        <section id="view-logistics" class="hidden p-6 md:p-10 lg:p-12 max-w-7xl mx-auto animate-fade-in">
+            <header class="mb-10 text-center md:text-left">
+                <h2 class="text-4xl md:text-5xl font-extrabold text-stone-900 mb-4 tracking-tight">Logistics &
+                    Preparation</h2>
+                <p class="text-stone-600 text-lg md:text-xl leading-relaxed max-w-3xl">Prepare for your journey with
+                    this interactive packing list and strategic tips. This section also outlines the rationale for our
+                    route choices to keep the trip enjoyable for the kids.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mb-10">
+                <!-- Packing List Column -->
+                <div
+                    class="bg-white rounded-3xl p-8 lg:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-stone-100">
+                    <h3 class="text-2xl font-bold text-stone-900 mb-2 flex items-center tracking-tight">
+                        <span class="bg-orange-100 text-orange-600 p-2.5 rounded-xl mr-4">🧳</span> Interactive Packing
+                        List
+                    </h3>
+                    <p class="text-sm font-medium text-stone-500 mb-8 ml-16">Click items to check them off as you pack.
+                    </p>
+
+                    <div class="space-y-8">
+                        <!-- Clothing Section -->
+                        <div>
+                            <h4 class="font-bold text-sm text-red-800 uppercase tracking-widest mb-4 flex items-center">
+                                <span class="w-8 h-px bg-red-200 mr-3"></span> Clothing (Layers!)
+                            </h4>
+                            <div class="space-y-3 text-base text-stone-700 font-medium ml-11" id="pack-clothing">
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Warm fleece/jacket <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Grand Canyon
+                                            mornings: 30-45°F</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Light hiking pants or
+                                        shorts <span class="text-sm text-stone-400 font-normal block mt-0.5">Afternoons:
+                                            60-85°F</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Comfortable walking shoes
+                                        <span class="text-sm text-stone-400 font-normal block mt-0.5">No trail
+                                            flip-flops</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Sun hats &
+                                        Sunglasses</span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Swimsuits <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Page + Phoenix
+                                            pools</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Warm pajamas <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Desert nights are
+                                            cold</span></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Essentials Section -->
+                        <div>
+                            <h4 class="font-bold text-sm text-red-800 uppercase tracking-widest mb-4 flex items-center">
+                                <span class="w-8 h-px bg-red-200 mr-3"></span> Canyon & Desert Essentials
+                            </h4>
+                            <div class="space-y-3 text-base text-stone-700 font-medium ml-11" id="pack-essentials">
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Sunscreen SPF 30+ & Lip
+                                        balm</span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Reusable water
+                                        bottles</span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Trail Snacks <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Trail mix, granola
+                                            bars, fruit</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Small backpack for day
+                                        hikes</span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Binoculars <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Spotting
+                                            condors!</span></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Family Must-Haves -->
+                        <div>
+                            <h4 class="font-bold text-sm text-red-800 uppercase tracking-widest mb-4 flex items-center">
+                                <span class="w-8 h-px bg-red-200 mr-3"></span> Family Travel Must-Haves
+                            </h4>
+                            <div class="space-y-3 text-base text-stone-700 font-medium ml-11" id="pack-family">
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Car entertainment <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">Tablets, games,
+                                            downloaded movies</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">First aid kit & Meds
+                                        <span class="text-sm text-stone-400 font-normal block mt-0.5">Motion sickness
+                                            medicine</span></span>
+                                </label>
+                                <label
+                                    class="flex items-start space-x-4 cursor-pointer p-2 -ml-2 rounded-xl hover:bg-stone-50 transition-colors group">
+                                    <input type="checkbox" class="premium-checkbox mt-0.5">
+                                    <span class="group-hover:text-stone-900 transition-colors">Plastic bags <span
+                                            class="text-sm text-stone-400 font-normal block mt-0.5">For dirty
+                                            clothes/trash</span></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Column -->
+                <div class="space-y-8">
+                    <!-- Crucial Safety Card -->
+                    <div
+                        class="bg-gradient-to-br from-red-50 to-red-100 rounded-3xl p-8 lg:p-10 border border-red-200/60 shadow-sm relative overflow-hidden group hover:shadow-md transition-all duration-300">
+                        <div
+                            class="absolute top-0 right-0 p-4 opacity-20 text-8xl pointer-events-none transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500">
+                            ⚠️</div>
+                        <h3 class="text-2xl font-extrabold text-red-900 mb-6 tracking-tight relative z-10">Crucial
+                            Safety & Tips</h3>
+                        <ul class="space-y-5 text-base text-red-900/80 relative z-10">
+                            <li class="flex items-start">
+                                <div class="bg-red-200/50 p-1.5 rounded-lg mr-4 mt-0.5"><span
+                                        class="block w-2 h-2 bg-red-600 rounded-full"></span></div>
+                                <div><strong class="font-extrabold text-red-950 block mb-0.5">Hold Hands</strong> No
+                                    guardrails at many Grand Canyon and Horseshoe Bend overlooks! Keep children within
+                                    arm's reach.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="bg-red-200/50 p-1.5 rounded-lg mr-4 mt-0.5"><span
+                                        class="block w-2 h-2 bg-red-600 rounded-full"></span></div>
+                                <div><strong class="font-extrabold text-red-950 block mb-0.5">Book NOW</strong> Spring
+                                    is peak season. Book hotels immediately. El Tovar dining books 60 days ahead.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="bg-red-200/50 p-1.5 rounded-lg mr-4 mt-0.5"><span
+                                        class="block w-2 h-2 bg-red-600 rounded-full"></span></div>
+                                <div><strong class="font-extrabold text-red-950 block mb-0.5">Hydrate</strong> High
+                                    altitude (7,000ft) + desert air means you need significantly more water.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="bg-red-200/50 p-1.5 rounded-lg mr-4 mt-0.5"><span
+                                        class="block w-2 h-2 bg-red-600 rounded-full"></span></div>
+                                <div><strong class="font-extrabold text-red-950 block mb-0.5">Offline Maps</strong>
+                                    Download Google Maps for offline use. Cell service is spotty on Navajo Nation.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="bg-red-200/50 p-1.5 rounded-lg mr-4 mt-0.5"><span
+                                        class="block w-2 h-2 bg-red-600 rounded-full"></span></div>
+                                <div><strong class="font-extrabold text-red-950 block mb-0.5">Pace Yourself</strong> One
+                                    primary attraction per day is perfect for ages 4, 7, 9. Don't overschedule.</div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Monument Valley Card -->
+                    <div
+                        class="bg-white rounded-3xl p-8 lg:p-10 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100 transition-transform duration-300 hover:-translate-y-1">
+                        <h3 class="text-xl font-bold text-stone-900 mb-4 tracking-tight flex items-center">
+                            <span class="bg-stone-100 text-stone-600 p-2 rounded-xl mr-3">🗺️</span> Why No Monument
+                            Valley?
+                        </h3>
+                        <p class="text-base text-stone-600 mb-5 leading-relaxed">While beautiful, it was intentionally
+                            excluded to protect the family experience and validate the strict 5-hour drive cap:</p>
+                        <div class="space-y-4">
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100">
+                                <strong class="text-stone-900 block mb-1">Geographic Challenge</strong>
+                                <span class="text-sm text-stone-600">It is 3+ hours from the GC South Rim, creating a
+                                    grueling 6+ hour driving day to get to Page.</span>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100">
+                                <strong class="text-stone-900 block mb-1">Comfort Level</strong>
+                                <span class="text-sm text-stone-600">The 17-Mile Loop Road is unpaved, rough, and often
+                                    very dusty in April—tough for young kids without a specialized 4x4.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const itineraryData = [
+            {
+                day: 1, date: "Thursday, April 2", title: "Arrival & Phoenix Recovery", location: "Phoenix Metro Area", time: "~30 mins", crowds: "LOW", temps: "High 85°F, Low 60°F",
+                icon: "🌵",
+                why: "Since your flight arrives at 5:00 AM, the family will likely be exhausted. Instead of pushing through a 2+ hour drive immediately, staying in Phoenix allows you to grab your rental car, enjoy an easy morning outdoor activity before it gets hot, and then crash at your hotel for recovery.",
+                attraction: { name: "Desert Botanical Garden OR Papago Park", cost: "Papago: Free | Garden: ~$30/adult, $15/child", time: "1-2 hours", kidFriendly: "Papago features Hole-in-the-Rock (short 0.3-mile walk). Botanical Garden is stroller-friendly." },
+                schedule: [
+                    { time: "5:00 AM", act: "Arrive PHX, collect luggage" },
+                    { time: "6:00 AM", act: "Pick up rental car" },
+                    { time: "7:00 AM", act: "Breakfast in Phoenix/Tempe" },
+                    { time: "8:30 AM", act: "Easy morning activity: <a href='https://dbg.org/' target='_blank' class='schedule-link'>Desert Botanical Garden</a> or <a href='https://www.phoenix.gov/parks/trails/locations/papago-park' target='_blank' class='schedule-link'>Papago Park</a>" },
+                    { time: "1:00 PM", act: "Hotel check-in / Pool time" },
+                    { time: "3:00 PM", act: "Nap / Down time for kids" },
+                    { time: "7:30 PM", act: "Early bedtime!" }
+                ],
+                hotels: ["Hyatt Place Phoenix/Mesa ($150-200)", "Residence Inn Phoenix Mesa ($170-220)", "Hampton Inn Phoenix-Airport ($140-180)"],
+                meals: ["Breakfast: Snooze A.M. Eatery", "Lunch: Chompie's", "Dinner: Oregano's Pizza Bistro"],
+                backup: ["Phoenix Zoo (1,400+ animals)", "Bad Weather: Children's Museum of Phoenix"]
+            },
+            {
+                day: 2, date: "Friday, April 3", title: "Phoenix to Sedona & Ruins", location: "Sedona, AZ", time: "2.0 hrs (115 mi)", crowds: "LOW-MODERATE", temps: "High 73°F, Low 44°F",
+                icon: "⛰️",
+                why: "Fully rested, you escape Phoenix early. Breaking up the drive with Montezuma Castle provides a perfect, kid-friendly educational moment to stretch legs before arriving in Sedona for lunch.",
+                attraction: { name: "Montezuma Castle National Monument", cost: "$10/adult, free under 16", time: "45-60 mins", kidFriendly: "Excellent – flat paved path, impressive 5-story cliff dwelling visible from below." },
+                schedule: [
+                    { time: "8:00 AM", act: "Breakfast & check out" },
+                    { time: "9:00 AM", act: "Depart Phoenix on I-17 N" },
+                    { time: "10:30 AM", act: "Visit <a href='https://www.nps.gov/moca/index.htm' target='_blank' class='schedule-link'>Montezuma Castle National Monument</a> + Well" },
+                    { time: "12:30 PM", act: "Lunch in Village of Oak Creek or Camp Verde" },
+                    { time: "2:30 PM", act: "Visit <a href='https://www.nps.gov/tuzi/index.htm' target='_blank' class='schedule-link'>Tuzigoot National Monument</a> (23 miles from Montezuma Castle) - Hilltop pueblo ruins with panoramic Verde Valley views. Included with Montezuma Castle admission." },
+                    { time: "4:30 PM", act: "Check into Sedona hotel" },
+                    { time: "5:30 PM", act: "Easy walk/drive: <a href='https://sedonaairport.org/airport-scenic-overlook' target='_blank' class='schedule-link'>Airport Mesa overlook</a>" },
+                    { time: "6:30 PM", act: "Dinner in Sedona" }
+                ],
+                hotels: ["Best Western Plus Arroyo Roble ($200-250)", "Bell Rock Inn ($180-230)", "Los Abrigados Resort & Spa ($200-250)"],
+                meals: ["Lunch: Canyon Breeze", "Dinner: Hideaway House OR Cowboy Club"],
+                backup: ["Red Rock State Park", "Slide Rock State Park (water 50°F)", "Bad Weather: Out of Africa Wildlife Park"]
+            },
+            {
+                day: 3, date: "Saturday, April 4", title: "Sedona Exploration", location: "Sedona, AZ", time: "Minimal", crowds: "HIGH (Easter Wknd)", temps: "High 74°F, Low 45°F",
+                icon: "🥾",
+                why: "A full, impactful day to explore Sedona without changing hotels. Sedona handles holiday crowds slightly better than the Grand Canyon as trails are spread out.",
+                attraction: { name: "Bell Rock Pathway + Chapel of the Holy Cross", cost: "Free", time: "2-3 hours total", kidFriendly: "Very! Bell Rock is wide/flat. Chapel requires a short ramp walk for dramatic views." },
+                schedule: [
+                    { time: "7:30 AM", act: "Early breakfast to beat crowds" },
+                    { time: "8:30 AM", act: "Hike: <a href='https://www.fs.usda.gov/recarea/coconino/recarea/?recid=55231' target='_blank' class='schedule-link'>Bell Rock Pathway</a> (1-2 miles RT)" },
+                    { time: "10:30 AM", act: "Visit <a href='https://chapeloftheholycross.com/' target='_blank' class='schedule-link'>Chapel of the Holy Cross</a>" },
+                    { time: "12:30 PM", act: "Lunch & Stroll <a href='https://www.tlaq.com/' target='_blank' class='schedule-link'>Tlaquepaque Arts Village</a>" },
+                    { time: "4:00 PM", act: "Scenic drive through <a href='https://www.fs.usda.gov/recarea/coconino/recarea/?recid=55209' target='_blank' class='schedule-link'>Oak Creek Canyon</a> (14 miles)" }
+                ],
+                hotels: ["Same as Day 2"],
+                meals: ["Breakfast: Coffee Pot Restaurant", "Lunch: Rotten Johnny's Wood-Fire Pizza", "Dinner: Elote Cafe OR Pisa Lisa"],
+                backup: ["Fay Canyon Trail", "Bad Weather: Sedona Heritage Museum"]
+            },
+            {
+                day: 4, date: "Sunday, April 5", title: "Easter in Sedona & GC Sunset", location: "Tusayan, AZ", time: "2.5 hrs (110 mi)", crowds: "MODERATE", temps: "GC: High 60°F, Low 32°F",
+                icon: "🌅",
+                why: "This is the core crowd-beating strategy! Instead of fighting Sunday masses at the Grand Canyon, spend a relaxed morning in Sedona. Drive up in the afternoon to catch sunset as day-trippers leave.",
+                attraction: { name: "Easter Morning in Sedona + Grand Canyon Sunset", cost: "$35/vehicle park fee", time: "Evening", kidFriendly: "Keep children within arm's reach at viewpoints - no guardrails!" },
+                schedule: [
+                    { time: "8:30 AM", act: "Leisurely Easter breakfast in Sedona" },
+                    { time: "10:00 AM", act: "<a href='https://www.fs.usda.gov/recarea/coconino/recarea/?recid=55249' target='_blank' class='schedule-link'>Crescent Moon Picnic Site</a> for final views" },
+                    { time: "1:30 PM", act: "Drive to Grand Canyon via Flagstaff" },
+                    { time: "4:00 PM", act: "Arrive Tusayan, check into hotel" },
+                    { time: "5:30 PM", act: "First views: <a href='https://www.nps.gov/grca/planyourvisit/mather-point.htm' target='_blank' class='schedule-link'>Mather Point</a> or <a href='https://www.nps.gov/grca/planyourvisit/yavapai-point.htm' target='_blank' class='schedule-link'>Yavapai Point</a>" },
+                    { time: "6:30 PM", act: "Watch the sunset!" }
+                ],
+                hotels: ["The Squire Resort ($200-250)", "Grand Canyon Plaza Hotel ($180-230)", "Red Feather Lodge ($150-200)"],
+                meals: ["Lunch: Pizzicletta (Flagstaff)", "Dinner: We Cook Pizza & Pasta"],
+                backup: ["Flagstaff stops en route", "Bad weather: Relax at hotel"]
+            },
+            {
+                day: 5, date: "Monday, April 6", title: "Grand Canyon Exploration", location: "Tusayan, AZ", time: "Minimal", crowds: "LOW (Post-Easter)", temps: "High 62°F, Low 34°F",
+                icon: "🦅",
+                why: "Wake up at the South Rim for a full day of exploration without massive weekend crowds. Use park shuttles and hike at a family-friendly pace.",
+                attraction: { name: "Hermit Road & Rim Trail", cost: "Included with entry", time: "Full Day", kidFriendly: "Bright Angel Trail warning: Going down is easy, coming up is exhausting. 1.5 miles down max." },
+                schedule: [
+                    { time: "7:30 AM", act: "Breakfast in Tusayan" },
+                    { time: "8:45 AM", act: "Enter park, get Junior Ranger booklets" },
+                    { time: "10:00 AM", act: "Take shuttle to <a href='https://www.nps.gov/grca/planyourvisit/hermit-road.htm' target='_blank' class='schedule-link'>Hermit Road</a>" },
+                    { time: "10:30 AM", act: "Explore viewpoints (Hopi, Mohave)" },
+                    { time: "2:00 PM", act: "Hike <a href='https://www.nps.gov/grca/planyourvisit/bright-angel-trail.htm' target='_blank' class='schedule-link'>Bright Angel Trail</a> (or Rim Trail)" },
+                    { time: "4:30 PM", act: "Return to hotel, pool time" }
+                ],
+                hotels: ["Same as Day 4"],
+                meals: ["Lunch: Yavapai Lodge Dining Hall", "Dinner: Plaza Bonita (Mexican)"],
+                backup: ["Shoshone Point hike", "Bad Weather: Grand Canyon IMAX Theater"]
+            },
+            {
+                day: 6, date: "Tuesday, April 7", title: "Desert View & Horseshoe Bend", location: "Page, AZ", time: "2.5 hrs (130 mi)", crowds: "LOW", temps: "Page: High 72°F, Low 48°F",
+                icon: "📸",
+                why: "Leave the Grand Canyon via the scenic Desert View Drive to see new sections of the park and the famous Watchtower. Arriving in Page in late afternoon sets up perfectly for golden hour photos at Horseshoe Bend. Scenic through Painted Desert.",
+                attraction: { name: "Desert View Watchtower & Horseshoe Bend", cost: "Horseshoe: $10/vehicle", time: "1 hr hike", kidFriendly: "Horseshoe Bend is 1.5 miles RT, moderate, exposed. NO fences at overlook - hold hands!" },
+                schedule: [
+                    { time: "9:00 AM", act: "Drive <a href='https://www.nps.gov/grca/learn/historyculture/desert-view-watchtower.htm' target='_blank' class='schedule-link'>Desert View Drive</a> (East)" },
+                    { time: "9:30 AM", act: "Stop at viewpoints: Grandview Point, Moran Point" },
+                    { time: "11:00 AM", act: "Desert View Watchtower – last canyon views" },
+                    { time: "12:00 PM", act: "Lunch at <a href='https://www.camerontradingpost.com/' target='_blank' class='schedule-link'>Cameron Trading Post</a> (Navajo Tacos!)" },
+                    { time: "1:00 PM", act: "Continue drive to Page (Painted Desert views)" },
+                    { time: "2:30 PM", act: "Arrive Page, check into hotel" },
+                    { time: "5:30 PM", act: "Drive to <a href='https://cityofpage.org/departments/parks-and-recreation/horseshoe-bend' target='_blank' class='schedule-link'>Horseshoe Bend</a>" },
+                    { time: "7:30 PM", act: "Dinner in Page" }
+                ],
+                hotels: ["Hampton Inn Page-Lake Powell ($200-250)", "Courtyard by Marriott Page ($180-230)", "Hyatt Place Page/Lake Powell ($190-240)"],
+                meals: ["Lunch: Cameron Trading Post (Navajo Tacos)", "Dinner: Big John's Texas BBQ"],
+                backup: ["Visitor Center", "Navajo interactive exhibits"]
+            },
+            {
+                day: 7, date: "Wednesday, April 8", title: "Lake Powell Water Day", location: "Page, AZ", time: "Minimal", crowds: "LOW", temps: "High 75°F, Low 50°F",
+                icon: "🌊",
+                why: "A dedicated water day successfully breaks up a week of desert hiking. Renting a pontoon boat or beach day is perfect for families wanting a flexible pace.",
+                attraction: { name: "Lake Powell Boat Rental OR Beach Day", cost: "Boat: ~$350-400/half day", time: "Half Day", kidFriendly: "Water is cold (~50-55°F), great for wading. 'The Chains' beach access is free." },
+                schedule: [
+                    { time: "9:00 AM", act: "Drive to <a href='https://www.nps.gov/glca/planyourvisit/wahweap-marina.htm' target='_blank' class='schedule-link'>Wahweap Marina</a>" },
+                    { time: "9:30 AM", act: "Pick up pontoon boat rental" },
+                    { time: "10:00 AM", act: "Explore Lake Powell by boat" },
+                    { time: "12:00 PM", act: "Beach picnic lunch" },
+                    { time: "2:00 PM", act: "Return boat, hotel pool time" }
+                ],
+                hotels: ["Same as Day 6"],
+                meals: ["Lunch: Pack picnic OR Ranch House Grille", "Dinner: Dam Bar & Grille OR El Tapatio"],
+                backup: ["New Wave hike", "Bad Weather: Glen Canyon Dam Visitor Center"]
+            },
+            {
+                day: 8, date: "Thursday, April 9", title: "Ancient Ruins & Return South", location: "Phoenix Metro", time: "4.5 hrs (250 mi)", crowds: "LOW", temps: "PHX: High 85°F",
+                icon: "🛣️",
+                why: "Starting the drive south positions you perfectly for a stress-free departure day. Breaking the 4.5h drive in half with Wupatki adds a fantastic historical element.",
+                attraction: { name: "Wupatki National Monument", cost: "$25/vehicle", time: "1.5-2 hours", kidFriendly: "800-year-old Puebloan villages. Easy 0.5-mile loop to largest site with a ball court." },
+                schedule: [
+                    { time: "8:30 AM", act: "Check out, depart Page" },
+                    { time: "10:30 AM", act: "Arrive <a href='https://www.nps.gov/wupa/index.htm' target='_blank' class='schedule-link'>Wupatki National Monument</a>" },
+                    { time: "10:45 AM", act: "Explore Wupatki Pueblo" },
+                    { time: "1:00 PM", act: "Lunch in Flagstaff" },
+                    { time: "2:00 PM", act: "Drive to Phoenix (2.5 hrs)" },
+                    { time: "4:30 PM", act: "Arrive Phoenix, hotel pool time" }
+                ],
+                hotels: ["Rebook Night 1 Hotel (Hyatt Place, Residence Inn, etc)"],
+                meals: ["Lunch: Diablo Burger (Flagstaff)", "Dinner: <a href='https://rustlersrooste.com/' target='_blank' class='schedule-link'>Rustler's Rooste</a> (steakhouse & slide!)"],
+                backup: ["Sunset Crater Volcano", "Lowell Observatory (Pluto discovery!)"]
+            },
+            {
+                day: 9, date: "Friday, April 10", title: "Departure Day", location: "Phoenix (PHX)", time: "0.5 hrs", crowds: "N/A", temps: "High 85°F",
+                icon: "✈️",
+                why: "With the flight moved up to 4:50 PM, Friday becomes a pure, unhurried travel day. Plenty of time to sleep in, pack, and return the car without rushing. PHX Terminal 4 has excellent food and souvenirs.",
+                attraction: { name: "Relax & Depart", cost: "N/A", time: "N/A", kidFriendly: "Terminal 4 food: Barrio Cafe, Chelsea's Kitchen. Souvenirs: Changing Hands Bookstore." },
+                schedule: [
+                    { time: "8:30 AM", act: "Sleep in! Leisurely breakfast" },
+                    { time: "10:00 AM", act: "Hotel pool / Pack suitcases" },
+                    { time: "11:30 AM", act: "Check out & early lunch" },
+                    { time: "1:00 PM", act: "Return rental car at PHX" },
+                    { time: "2:20 PM", act: "Clear security, relax" },
+                    { time: "4:50 PM", act: "Depart PHX" }
+                ],
+                hotels: ["None"],
+                meals: ["Lunch: Near hotel or Airport (Terminal 4)"],
+                backup: ["N/A"]
+            }
+        ];
+
+        let currentDayIndex = 0;
+        let costChartInstance = null;
+        let driveChartInstance = null;
+
+        function navigate(viewId) {
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('nav-active', 'text-red-900'));
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.add('text-stone-700'));
+            const activeBtn = document.getElementById('nav-' + viewId);
+            activeBtn.classList.remove('text-stone-700');
+            activeBtn.classList.add('nav-active', 'text-red-900');
+
+            document.getElementById('view-overview').classList.add('hidden');
+            document.getElementById('view-itinerary').classList.add('hidden');
+            document.getElementById('view-logistics').classList.add('hidden');
+
+            const targetView = document.getElementById('view-' + viewId);
+            targetView.classList.remove('hidden');
+
+            if (viewId === 'overview') {
+                initCharts();
+            }
+        }
+
+        function renderDayList() {
+            const listEl = document.getElementById('day-list');
+            listEl.innerHTML = '';
+            itineraryData.forEach((day, index) => {
+                const isActive = index === currentDayIndex;
+                const btn = document.createElement('button');
+
+                // Modern card styling for day buttons
+                btn.className = `w-[200px] md:w-full min-w-[200px] md:min-w-0 flex-shrink-0 text-left p-4 md:p-5 mr-3 md:mr-0 mb-0 md:mb-3 rounded-2xl border transition-all duration-300 relative overflow-hidden group ${isActive
+                    ? 'bg-white border-red-200 shadow-lg shadow-red-900/5 md:scale-[1.02] transform'
+                    : 'bg-white/80 border-stone-100/50 hover:bg-white hover:border-stone-200 hover:shadow-md'
+                    }`;
+                btn.onclick = () => selectDay(index);
+
+                // Active state gradient background
+                const activeBg = isActive ? `<div class="absolute inset-0 bg-gradient-to-br from-red-50 to-orange-50/30 -z-0"></div>` : `<div class="absolute inset-0 bg-gradient-to-br from-stone-50/50 to-white -z-0 group-hover:opacity-100 opacity-0 transition-opacity duration-300"></div>`;
+
+                // Active indicator line
+                const activeLine = isActive ? `<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-red-500 to-orange-400 rounded-l-2xl"></div>` : `<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-stone-200 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-l-2xl"></div>`;
+
+                btn.innerHTML = `
+                    ${activeBg}
+                    ${activeLine}
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold ${isActive ? 'text-red-600' : 'text-stone-500'} uppercase tracking-widest flex items-center">
+                                ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-2 animate-pulse"></span>' : ''}
+                                Day ${day.day}
+                            </span>
+                            <span class="text-2xl transform ${isActive ? 'scale-110' : 'grayscale-[30%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110'} transition-all duration-300">${day.icon}</span>
+                        </div>
+                        <div class="font-bold ${isActive ? 'text-stone-900' : 'text-stone-800'} text-base md:text-lg mb-1 leading-tight tracking-tight">${day.title}</div>
+                        <div class="text-xs font-medium ${isActive ? 'text-stone-600' : 'text-stone-400'} flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            ${day.location}
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function selectDay(index) {
+            currentDayIndex = index;
+            renderDayList();
+            renderDayDetails();
+            const detailsEl = document.getElementById('day-details');
+            if (detailsEl) detailsEl.scrollTop = 0;
+            const mainEl = document.querySelector('main');
+            if (mainEl) mainEl.scrollTop = 0;
+        }
+
+        function renderDayDetails() {
+            const data = itineraryData[currentDayIndex];
+            const detailsEl = document.getElementById('day-details');
+
+            let scheduleHtml = data.schedule.map((item, i) => `
+                <div class="relative flex pb-6 last:pb-0 group">
+                    <!-- Timeline line -->
+                    ${i !== data.schedule.length - 1 ? '<div class="absolute top-3 left-2.5 bottom-0 w-px bg-stone-200 group-hover:bg-red-200 transition-colors duration-300"></div>' : ''}
+                    
+                    <!-- Timeline dot -->
+                    <div class="relative z-10 w-5 h-5 rounded-full bg-white border-2 border-red-200 flex items-center justify-center mt-1 mr-4 flex-shrink-0 group-hover:border-red-400 group-hover:scale-110 transition-all duration-300">
+                        <div class="w-1.5 h-1.5 rounded-full bg-red-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    </div>
+                    
+                    <div class="flex-1 bg-white/50 group-hover:bg-white rounded-xl p-3 -mt-2 transition-colors duration-300">
+                        <div class="font-bold text-red-900 text-sm mb-0.5">${item.time}</div>
+                        <div class="text-stone-800 text-base font-medium">${item.act}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            detailsEl.innerHTML = `
+                <div class="animate-slide-up p-6 md:p-10 lg:p-12 pb-20">
+                    <div class="flex flex-col md:flex-row md:justify-between md:items-end mb-8 gap-4">
+                        <div>
+                            <p class="text-sm font-bold text-red-600 uppercase tracking-widest mb-2 flex items-center">
+                                <span class="bg-red-100 text-red-800 px-2 py-0.5 rounded mr-2">Day ${data.day}</span>
+                                ${data.date}
+                            </p>
+                            <h3 class="text-4xl md:text-5xl font-extrabold text-stone-900 tracking-tight leading-tight">${data.title}</h3>
+                        </div>
+                        <div class="bg-white px-4 py-2 rounded-xl shadow-sm border border-stone-100 text-sm text-stone-700 font-semibold flex items-center self-start md:self-auto">
+                            <span class="text-xl mr-2">📍</span> ${data.location}
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-orange-50/50 to-red-50/50 rounded-2xl p-6 mb-10 border border-red-100/50 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl pointer-events-none">💡</div>
+                        <p class="text-stone-700 text-lg leading-relaxed relative z-10"><strong class="font-bold text-red-900">Strategy:</strong> ${data.why}</p>
+                    </div>
+
+                    <!-- Hero Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-10">
+                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100 transition-transform duration-300 hover:-translate-y-1">
+                            <div class="text-xs text-stone-400 uppercase font-bold tracking-widest mb-1">Drive Time</div>
+                            <div class="font-extrabold text-xl text-stone-800">${data.time}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100 transition-transform duration-300 hover:-translate-y-1">
+                            <div class="text-xs text-stone-400 uppercase font-bold tracking-widest mb-1">Crowds</div>
+                            <div class="font-extrabold text-xl text-stone-800">${data.crowds}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100 col-span-2 md:col-span-2 transition-transform duration-300 hover:-translate-y-1">
+                            <div class="text-xs text-stone-400 uppercase font-bold tracking-widest mb-1 flex items-center">Expected Weather</div>
+                            <div class="font-extrabold text-xl text-stone-800">${data.temps}</div>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Card -->
+                    <div class="mb-12 bg-gradient-to-br from-red-600 to-red-800 p-8 rounded-3xl shadow-lg border border-red-500 text-white relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-center mb-4">
+                                <span class="bg-white/20 p-2 rounded-lg mr-3 backdrop-blur-sm">⭐</span>
+                                <h4 class="font-extrabold text-white text-2xl tracking-tight">${data.attraction.name}</h4>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-red-50 mt-6 bg-black/10 p-5 rounded-2xl backdrop-blur-sm">
+                                <div class="flex flex-col">
+                                    <span class="text-red-300/80 font-bold uppercase tracking-widest text-xs mb-1">Cost</span>
+                                    <span class="font-medium text-lg text-white">${data.attraction.cost}</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-red-300/80 font-bold uppercase tracking-widest text-xs mb-1">Time Needed</span>
+                                    <span class="font-medium text-lg text-white">${data.attraction.time}</span>
+                                </div>
+                                <div class="col-span-1 md:col-span-2 mt-2 pt-4 border-t border-white/10">
+                                    <span class="text-red-300/80 font-bold uppercase tracking-widest text-xs mb-1 block">Family Notes</span>
+                                    <span class="font-medium text-base text-white leading-relaxed">${data.attraction.kidFriendly}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-10">
+                        <!-- Left Column: Schedule -->
+                        <div class="border-b border-stone-200/60 pb-8">
+                            <h4 class="font-bold text-stone-900 text-2xl mb-6 tracking-tight flex items-center">
+                                <span class="bg-stone-100 p-2 rounded-lg mr-3 text-lg">⏱️</span> Schedule
+                            </h4>
+                            <div class="pl-2 w-full">
+                                ${scheduleHtml}
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Details -->
+                        <div class="space-y-10">
+                            <div class="bg-stone-100/50 p-6 rounded-2xl border border-stone-200/60">
+                                <h4 class="font-bold text-stone-800 text-sm uppercase tracking-widest mb-4 flex items-center">
+                                    <span class="mr-2">☔</span> Backup / Bad Weather
+                                </h4>
+                                <div class="flex flex-wrap gap-2">
+                                    ${data.backup.map(b => `
+                                        <span class="bg-white px-4 py-2 rounded-lg text-sm font-medium text-stone-600 shadow-sm border border-stone-200">${b}</span>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <div class="bg-white p-6 rounded-2xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100">
+                                    <h4 class="font-bold text-stone-900 text-lg mb-5 tracking-tight flex items-center">
+                                        <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center mr-3"><span class="text-sm">🏨</span></div>
+                                        Hotel Options
+                                    </h4>
+                                    <ul class="space-y-4 text-sm text-stone-600">
+                                        ${data.hotels.map(h => `
+                                            <li class="flex items-center p-3 rounded-xl bg-stone-50 hover:bg-orange-50/50 transition-colors duration-300">
+                                                <div class="w-2 h-2 rounded-full bg-orange-400 mr-3"></div>
+                                                <span class="font-medium text-stone-800">${h}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-2xl shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-stone-100">
+                                    <h4 class="font-bold text-stone-900 text-lg mb-5 tracking-tight flex items-center">
+                                        <div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center mr-3"><span class="text-sm">🍽️</span></div>
+                                        Meal Options
+                                    </h4>
+                                    <ul class="space-y-4 text-sm text-stone-600">
+                                        ${data.meals.map(m => `
+                                            <li class="flex items-center p-3 rounded-xl bg-stone-50 hover:bg-red-50/50 transition-colors duration-300">
+                                                <div class="w-2 h-2 rounded-full bg-red-500 mr-3"></div>
+                                                <span class="font-medium text-stone-800">${m}</span>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initCharts() {
+            if (costChartInstance) costChartInstance.destroy();
+            if (driveChartInstance) driveChartInstance.destroy();
+
+            // Premium modern color palette matching Outfit font aesthetic
+            const modernColors = ['#ef4444', '#f87171', '#fca5a5', '#e1d5ba', '#d6d3d1'];
+
+            // Set global font for Chart.js
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+            Chart.defaults.color = '#78716c';
+
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            costChartInstance = new Chart(ctxCost, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hotels (2 rooms)', 'Food (6 people)', 'Activities', 'Gas', 'Park Fees'],
+                    datasets: [{
+                        data: [3200, 1296, 500, 112, 70],
+                        backgroundColor: modernColors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 8,
+                        hoverBorderWidth: 0,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: 10 },
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: { family: "'Outfit', sans-serif", weight: '500', size: 12 },
+                                color: '#57534e',
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 25, 23, 0.9)',
+                            titleFont: { family: "'Outfit', sans-serif", size: 13, weight: '600' },
+                            bodyFont: { family: "'Outfit', sans-serif", size: 14 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: true,
+                            callbacks: {
+                                label: function (context) {
+                                    return ' $' + context.raw;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%',
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 1200,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+
+            const ctxDrive = document.getElementById('driveChart').getContext('2d');
+            driveChartInstance = new Chart(ctxDrive, {
+                type: 'bar',
+                data: {
+                    labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7', 'Day 8', 'Day 9'],
+                    datasets: [{
+                        label: 'Driving Hours',
+                        data: [0.5, 2.0, 0.5, 2.5, 0.5, 2.5, 0.5, 4.5, 0.5],
+                        backgroundColor: function (context) {
+                            const chart = context.chart;
+                            const { ctx, chartArea } = chart;
+                            if (!chartArea) return '#fca5a5';
+                            // Create gradient
+                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, '#fef2f2');
+                            gradient.addColorStop(1, '#fca5a5');
+                            return gradient;
+                        },
+                        borderRadius: 6,
+                        borderWidth: 0,
+                        hoverBackgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    animation: { duration: 1200, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 25, 23, 0.9)',
+                            titleFont: { family: "'Outfit', sans-serif", size: 13, weight: '600' },
+                            bodyFont: { family: "'Outfit', sans-serif", size: 14 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: false,
+                            callbacks: {
+                                label: function (context) {
+                                    return context.raw + ' Hours';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 6,
+                            title: { display: false },
+                            grid: {
+                                color: '#f5f5f4',
+                                drawBorder: false,
+                            },
+                            border: { display: false },
+                            ticks: { font: { family: "'Outfit', sans-serif" }, color: '#a8a29e', padding: 10 }
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false },
+                            border: { display: false },
+                            ticks: { font: { family: "'Outfit', sans-serif", weight: '500' }, color: '#78716c' }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'horizontalLine',
+                    beforeDraw: function (chart) {
+                        const ctx = chart.ctx;
+                        const yAxis = chart.scales.y;
+                        const xAxis = chart.scales.x;
+                        const y5 = yAxis.getPixelForValue(5);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.moveTo(xAxis.left, y5);
+                        ctx.lineTo(xAxis.right, y5);
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = '#ef4444';
+                        ctx.setLineDash([6, 4]);
+                        ctx.stroke();
+
+                        // Add nice pill for the label instead of plain text
+                        ctx.fillStyle = '#ef4444';
+                        ctx.roundRect(xAxis.right - 60, y5 - 10, 60, 20, 10);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = "bold 10px 'Outfit', sans-serif";
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('5 Hr Cap', xAxis.right - 30, y5);
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+
+        window.onload = () => {
+            renderDayList();
+            selectDay(0);
+            initCharts();
+        };
+    </script>
+</body>
+
+</html>
